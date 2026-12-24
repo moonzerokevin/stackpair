@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Make numbered, matching claim tickets for coat checks, bag drops and pickups. Cut a stack of sheets and gather the piles in order. Works offline.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Stackpair • Cut-and-stack claim tickets</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%232744c0'/%3E%3Cpath d='M7 12h26v5a3 3 0 0 0 0 6v5H7v-5a3 3 0 0 0 0-6Z' fill='white'/%3E%3Cpath stroke='%232744c0' stroke-width='2' stroke-dasharray='2 2' d='M23 12v16'/%3E%3C/svg%3E">
+<style>:root {
+  --blue:#2744c0; --navy:#171e31; --mute:#535e70; --border:#cfd4de;
+  --paper:#fdfcf8; --red:#b5351f; --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  font:16px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif;
+  color:var(--navy); background:var(--paper);
+}
+*{box-sizing:border-box}
+body,h1,h2,p,fieldset,legend{margin:0;padding:0}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:transparent;padding:0;font-weight:550}
+button:not(:disabled),input[type=radio],select,label:has(input[type=radio]){cursor:pointer}
+button:disabled{cursor:default;opacity:.4}
+button:hover:not(:disabled){color:var(--blue)}
+:is(button,input,select):focus-visible,input[type=radio]:focus-visible+span{outline:3px solid #e56b3f;outline-offset:3px}
+svg{display:block}
+.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+#studio{width:min(1140px,92%);margin:auto}
+header,footer,.brand,.tools,.offline,#help,.inkrow,.inkrow fieldset,.swatches,.primary,.toolbar,.modes,.pager,.caption,.dialog-head{display:flex;align-items:center}
+header,footer,.inkrow,.toolbar,.caption,.dialog-head{justify-content:space-between}
+header{height:78px;border-bottom:1px solid #d9dce0}
+.brand{font-weight:750;font-size:27px;letter-spacing:-1.4px;gap:8px}
+.tools{gap:30px;font-size:14px}
+.offline{color:var(--mute);gap:8px;font-size:13px}
+.offline span{border-radius:50%;background:#19705b;width:7px;height:7px}
+#help{gap:8px}
+main{display:grid;grid-template-columns:minmax(326px,390px) minmax(420px,1fr);align-items:stretch;gap:clamp(34px,5.5vw,84px);margin:32px 0 36px}
+.setup{padding:6px 0 0}
+h1{font-size:clamp(40px,3.8vw,52px);font-weight:650;letter-spacing:-.056em;line-height:1.04}
+h1 em{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.05em;color:var(--blue);font-size:1.08em}
+.intro{color:var(--mute);margin:14px 0 22px;max-width:380px;font-size:16px;line-height:1.5}
+fieldset{border:0;min-width:0}
+#editor{display:grid;gap:16px}
+.field label,legend{display:block;font-size:14px;font-weight:550;margin-bottom:6px}
+.circle{vertical-align:1px;margin-left:2px;line-height:14px;width:16px;height:16px;border:1px solid #9099a8;color:#505d74;border-radius:50%;font-size:11px}
+input:not([type=radio]),select,.segment{border:1px solid var(--border);border-radius:9px;width:100%;height:44px;background:#fff}
+input:not([type=radio]),select{padding:0 12px;min-width:0}
+select{padding-right:6px}
+input[aria-invalid=true]{border-color:var(--red)}
+.segment{display:flex;padding:3px;gap:2px;height:44px}
+.segment label{flex:1;display:grid;place-items:stretch;position:relative}
+input[type=radio]{position:absolute;width:1px;height:1px;opacity:0}
+.segment span,.modes button{display:grid;place-items:center;border-radius:6px;font-size:14px;color:var(--mute);font-weight:500;white-space:nowrap}
+.segment :checked+span,.modes button[aria-pressed=true]{color:var(--blue);background:#e7edff;font-weight:600}
+.segment label:hover span,.modes button:hover{color:var(--blue)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px;min-width:0}
+.field{min-width:0}
+.inkrow{padding:1px 0 4px}
+.inkrow legend{float:left;margin:0 18px 0 0}
+.swatches{gap:12px}
+.swatches label{position:relative}
+.swatches span{display:block;width:24px;height:24px;background:#203fad;border-radius:100%}
+.swatches label:nth-child(2) span{background:#b5351f}
+.swatches label:nth-child(3) span{background:#00654e}
+.swatches label:nth-child(4) span{background:#151515}
+.swatches :checked+span{box-shadow:0 0 0 3px var(--paper),0 0 0 4.5px #333b4e}
+#restore,#one{font-size:13px;text-decoration:underline;text-underline-offset:3px;color:var(--mute)}
+.summary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid #d9dce0;padding-top:16px;font-size:14px;font-variant-numeric:tabular-nums}
+.summary strong{font:600 15px var(--mono);color:var(--blue)}
+.summary.error{color:var(--red)}
+.primary{background:var(--blue);color:#fff!important;width:100%;height:52px;gap:10px;border-radius:9px;justify-content:center;font-size:16px}
+.primary:hover:not(:disabled){background:#183195}
+.hint{color:var(--mute);text-align:center;font-size:12.5px;margin-top:-6px}
+.board{min-width:0;background:#edf0f5;border:1px solid #dce0e8;border-radius:18px;display:flex;flex-direction:column;overflow:hidden}
+.toolbar{padding:14px 20px;border-bottom:1px solid #d4dbe6}
+.modes{padding:3px;background:#fff;border:1px solid #d4dae3;border-radius:9px}
+.modes button{padding:0 14px;height:34px}
+.pager{font-variant-numeric:tabular-nums;gap:10px;font-size:14px;font-weight:550}
+.pager button,#close{border:1px solid #d4dae3;background:#fff;border-radius:50%;width:34px;height:34px;display:grid;place-items:center}
+#stage{display:grid;place-items:center;flex-grow:1;background:radial-gradient(#cdd4df .85px,transparent 1px) center / 15px 15px;padding:24px 20px}
+#preview{width:min(100%,430px)}
+.sheet{width:100%;height:auto;background:white;box-shadow:0 2px 6px #25355014,0 12px 24px #25355017,0 0 0 1px #cdd4df}
+.caption{color:var(--mute);font-size:13px;padding:14px 20px;border-top:1px solid #d4dbe6;flex-wrap:wrap;gap:8px}
+#one{color:#203da7}
+footer{color:var(--mute);font-size:12px;padding:16px 0 24px;border-top:1px solid #d9dce0;gap:10px}
+dialog{padding:26px 30px;border:none;color:inherit;border-radius:18px;width:min(520px,94vw);box-shadow:0 18px 90px #1c2b5155}
+dialog::backdrop{background:#18233a88}
+h2{font-size:26px;letter-spacing:-.04em;line-height:1.2}
+#close{font-size:22px;flex-shrink:0}
+ol{padding-left:24px}
+li{font-size:15px;color:var(--mute);margin:12px 0;padding-left:6px}
+li::marker{color:var(--blue);font-weight:600}
+li strong{color:var(--navy)}
+.map{padding:24px;background:var(--paper);border:1px solid var(--border);box-shadow:0 8px 22px #25355010}
+.map p{margin:12px 0;color:var(--mute);font-size:14px}
+.map h2{margin:8px 0}
+.map .badge{font:600 12px var(--mono);color:var(--blue);letter-spacing:.08em}
+.pile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:18px 0 22px}
+.pile{background:white;color:var(--blue);border:1px solid #a5b4df;padding:10px 12px;box-shadow:0 3px 0 -1px #fff,0 3px 0 #bac7ed,0 6px 0 -1px #fff,0 6px 0 #bac7ed;font-size:13px}
+.pile b{display:block;font:600 clamp(15px,1.28vw,19px) var(--mono);margin-top:5px}
+.pile.empty{color:var(--mute);background:#efefef;border:1px dashed var(--border);box-shadow:none}
+.problem{border:1px solid var(--border);border-radius:12px;color:var(--red);padding:20px;text-align:center;background:white}
+#printout{display:none}
+@media screen and (min-width:1100px) and (max-height:890px) {
+  header{height:64px} main{margin:22px 0 26px} #stage{padding:18px}
+  #preview{width:min(100%,408px)} .toolbar{padding:11px 18px}
+  #editor{gap:14px}.intro{margin:12px 0 18px}
+}
+@media screen and (max-width:920px){
+  main{gap:22px;grid-template-columns:minmax(304px,40%) minmax(0,1fr)}
+  .toolbar,.caption{padding:12px}
+  .modes button{font-size:13px;padding:0 9px}
+  .pager{gap:6px;font-size:13px}
+  .map{padding:16px}.pile-grid{gap:12px}
+  .intro{font-size:15px}.hint{font-size:12px}
+}
+@media screen and (max-width:760px){
+  #studio{width:min(92%,520px)}
+  header{height:64px}.brand{font-size:23px;gap:6px}.brand svg{width:34px}
+  .offline{display:none}#help{font-size:13px;gap:6px}
+  main{display:flex;flex-direction:column;margin:18px 0;gap:24px}
+  .setup{padding:0}h1{font-size:39px}
+  .intro{margin:10px 0 16px}
+  #editor{gap:13px}#stage{padding:18px 14px}
+  footer{flex-wrap:wrap}
+  .caption{font-size:12px}
+  .map h2{font-size:23px}
+  .pile{padding:8px}
+  .toolbar{flex-wrap:wrap;gap:10px}
+  .pager button{width:30px;height:30px}
+  #one{font-size:12px}
+  dialog{padding:18px}
+  .hint{font-size:12px}
+}
+@media screen and (max-width:380px){
+  .modes button{font-size:12px;padding:0 6px}
+  .toolbar{padding:8px;gap:6px}
+  .pager{gap:4px}
+  .field label,legend{font-size:13px}
+  .map{padding:10px}.pile b{font-size:14px}
+}
+@media print{
+  html,body{margin:0!important;padding:0!important;background:white}
+  #studio{display:none!important}
+  #printout{display:block}
+  .print-page{break-after:page;page-break-after:always;break-inside:avoid}
+  .print-page:last-child{break-after:auto;page-break-after:auto}
+  .sheet{box-shadow:none;width:100%;height:100%;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+</style>
+<style id="size"></style>
+</head>
+<body>
+<div id="studio">
+<header>
+  <div class="brand"><svg viewBox="0 0 44 40" width="44" height="40" aria-hidden="true">
+    <path d="M4 9 34 2l1.2 5-30 7zM5 16 35 9l1 4-30 7z" fill="#ec6742"/>
+    <path d="M5 15h35v7a4 4 0 0 0 0 8v7H5v-7a4 4 0 0 0 0-8Z" fill="#2744c0"/><path stroke="white" stroke-width="2" stroke-dasharray="3 2" d="M27 16v20"/></svg>Stackpair</div>
+  <div class="tools">
+    <span class="offline"><span></span>Works offline</span>
+    <button id="help"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8 8 21 21M8 16 21 3"/></svg>Cutting guide</button>
+  </div>
+</header>
+<main>
+  <section class="setup" aria-label="Ticket settings">
+    <h1>Claim tickets that<br><em>stack in order.</em></h1>
+    <p class="intro">Print matching tags and stubs. Cut the sheets together and gather the piles in sequence.</p>
+    <form id="editor" autocomplete="off" novalidate>
+      <div class="field">
+        <label for="event">Event name</label>
+        <input type="text" id="event" maxlength="24" value="Winter Market" required spellcheck="false" dir="auto">
+      </div>
+      <fieldset><legend>Use</legend>
+        <div class="segment" id="uses">
+          <label><input type="radio" name="use" value="coat" checked><span>Coat check</span></label>
+          <label><input type="radio" name="use" value="bag"><span>Bag drop</span></label>
+          <label><input type="radio" name="use" value="item"><span>Pickup</span></label>
+        </div>
+      </fieldset>
+      <div class="row">
+        <div class="field"><label for="count">Ticket pairs</label><input type="number" id="count" inputmode="numeric" min="1" max="1000" required value="47"></div>
+        <div class="field"><label for="first">First number</label><input type="number" id="first" min="1" max="9999" inputmode="numeric" required value="1"></div>
+      </div>
+      <div class="row">
+        <fieldset><legend>Paper</legend><div class="segment">
+          <label><input type="radio" name="paper" value="letter" checked><span>Letter</span></label>
+          <label><input type="radio" name="paper" value="a4"><span>A4</span></label>
+        </div></fieldset>
+        <div class="field"><label for="limit">Sheets per cut <button class="circle" id="why" aria-label="How to choose sheets per cut" type="button">?</button></label>
+          <select id="limit"><option value="1">1 at a time</option><option value="2">Up to 2</option><option value="4">Up to 4</option><option value="6" selected>Up to 6</option><option value="8">Up to 8</option><option value="10">Up to 10</option><option value="20">Up to 20</option></select>
+        </div>
+      </div>
+      <div class="inkrow">
+        <fieldset><legend>Ink</legend><div class="swatches">
+          <label><input name="ink" type="radio" value="#203fad" checked aria-label="Blue"><span></span></label>
+          <label><input name="ink" type="radio" value="#b5351f" aria-label="Red"><span></span></label>
+          <label><input name="ink" type="radio" value="#00654e" aria-label="Green"><span></span></label>
+          <label><input name="ink" type="radio" value="#151515" aria-label="Black"><span></span></label>
+        </div></fieldset>
+        <button type="button" id="restore">Reset</button>
+      </div>
+      <div class="summary" id="summary" role="status"></div>
+      <button type="submit" id="print" class="primary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11h1"/></svg>Print or save PDF</button>
+      <p class="hint" id="hint">Single-sided · 100% scale · Headers and footers off</p>
+    </form>
+  </section>
+  <section class="board" aria-label="Live previews">
+    <div class="toolbar">
+      <div class="modes" role="group" aria-label="Preview">
+        <button id="sheets" aria-pressed="true">Print sheet</button>
+        <button id="piles" aria-pressed="false">After cutting</button>
+      </div>
+      <div class="pager">
+        <button id="prev" aria-label="Previous"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+        <span id="page" aria-live="polite"></span>
+        <button id="next" aria-label="Next"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+      </div>
+    </div>
+    <div id="stage"><div id="preview"></div></div>
+    <div class="caption"><span id="detail"></span><button id="one">Reprint this sheet</button></div>
+  </section>
+</main>
+<footer>
+  <span>Stackpair &nbsp; / &nbsp; AI-generated design and code</span><span>Everything stays in this tab.</span>
+</footer>
+<dialog id="instructions" aria-labelledby="instruction-title">
+  <div class="dialog-head"><h2 id="instruction-title">From sheet to stack</h2><button id="close" aria-label="Close guide">×</button></div>
+  <ol>
+    <li><strong>Pick a manageable batch.</strong> Set “Sheets per cut” to the number of pages you can cut together. Choose 1 for individual sheets. Larger runs split into separate batches.</li>
+    <li><strong>Print one-sided.</strong> Match the paper size, use 100% scale and switch off browser headers and footers. Test one page first. Use “Reprint this sheet” to replace a damaged page with the same settings.</li>
+    <li><strong>Line up one batch at a time.</strong> Place the first sheet face up on top. Keep the rest face up in ascending page order beneath it. Sheet numbers are in the top margin.</li>
+    <li><strong>Cut the outer grid.</strong> Trim the outside edges, then cut the four rows and split each down the middle. Keep the rounded frames. Leave the dotted seam between each tag and its stub intact.</li>
+    <li><strong>Read across, then down.</strong> Leave pile 1 on top. Put pile 2 beneath it, then 3, and so on. Discard the marked blanks. Check the ranges in “After cutting” and put later batches underneath.</li>
+    <li><strong>Split each pair at handoff.</strong> Attach the left tag to the item. Give the right stub to its owner. Match the event and full number when they return. The repeating symbols are a visual aid only.</li>
+  </ol>
+  <button class="primary" id="see">See my pile order</button>
+</dialog>
+</div>
+<div id="printout"></div>
+<noscript>Enable JavaScript to make and preview claim tickets locally.</noscript>
+<script>
+'use strict';
+// An eight-up cut-and-stack layout. Each pile is read down through the
+// physical stack first, then the piles are gathered in reading order.
+function makePlan(start, count, limit) {
+  if (![start, count, limit].every(Number.isInteger) || start < 1 ||
+      start + count - 1 > 9999 || count < 1 || count > 1000 ||
+      limit < 1 || limit > 20) throw new RangeError('Invalid run');
+  const batches = [], sheets = [];
+  for (let offset = 0; offset < count; offset += limit * 8) {
+    const size = Math.min(count - offset, limit * 8);
+    const height = Math.ceil(size / 8);
+    const first = start + offset, last = first + size - 1;
+    const batch = { id: batches.length + 1, page: sheets.length + 1, height, first, last, piles: [] };
+    for (let pile = 0; pile < 8; ++pile) {
+      const a = first + pile * height;
+      batch.piles.push(a > last ? null : [a, Math.min(last, a + height - 1)]);
+    }
+    for (let depth = 0; depth < height; ++depth) {
+      const slots = batch.piles.map(range => range && range[0] + depth <= range[1] ? range[0] + depth : null);
+      sheets.push({ page: sheets.length + 1, batch, depth, slots });
+    }
+    batches.push(batch);
+  }
+  return { batches, sheets, start, count, limit, digits: Math.max(3, String(start + count - 1).length) };
+}
+
+const sizes = {
+  letter: { name: 'Letter', w: 850, h: 1100, width: '8.5in', height: '10.99in' },
+  a4: { name: 'A4', w: 840, h: 1188, width: '210mm', height: '296.7mm' }
+};
+const kinds = { coat: ['COAT', 'Coat check'], bag: ['BAG', 'Bag drop'], item: ['ITEM', 'Pickup'] };
+const marks = [
+  ['SUN', '<circle r="6"/><path stroke="currentColor" stroke-width="2.6" d="M0-8v-5M0 8v5M8 0h5M-8 0h-5M6 6l3 3M-6-6l-3-3M6-6l3-3M-6 6l-3 3"/>'],
+  ['PINE', '<path d="M0-13 8-2H5L11 7H2v5h-4V7h-9l6-9h-3Z"/>'],
+  ['MOON', '<path d="M4-11a11.6 11.6 0 1 0 7 17A10.5 10.5 0 0 1 4-11Z"/>'],
+  ['WAVE', '<path fill="none" stroke="currentColor" stroke-width="3.5" d="M-12-5q3-6 8 0t8 0 8 0M-12 5q3-6 8 0t8 0 8 0"/>'],
+  ['STAR', '<path d="m0-13 3.8 8.5 9.2.8-7 6.2 2.2 9L0 7-8.2 11.5l2.2-9-7-6.2 9.2-.8Z"/>'],
+  ['LEAF', '<path d="M-8 6Q-16-9 11-12 15 10-5 9L6-6ZM-9 6l3 3-4 4-3-3Z"/>'],
+  ['PEAK', '<path d="m-13 9 10-20L3 1 7-5l7 14ZM-6 0h6l-3-6Z" fill-rule="evenodd"/>'],
+  ['KITE', '<path d="m0-13 10 9L0 13-10-4Zm0 3v7h7ZM-6-2l6 10V-2Z" fill-rule="evenodd"/>'],
+  ['DROP', '<path d="M0-13Q-9-2-9 3a9 9 0 0 0 18 0Q9-2 0-13Z"/>'],
+  ['BOW', '<path d="M-12-9 0-2l12-7V9L0 2l-12 7Z"/>'],
+  ['CLOUD', '<path d="M-7 7a6 6 0 0 1-1-12 8 8 0 0 1 15 1A5.5 5.5 0 0 1 7 7Z"/>']
+];
+const measure = document.createElement('canvas').getContext('2d');
+function escapeText(s) {
+  return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
+function pad(n, run) { return String(n).padStart(run.digits, '0'); }
+function range(a, b, run) { return pad(a,run) + (a === b ? '' : '–' + pad(b,run)); }
+function plural(n, noun) { return n + ' ' + noun + (n === 1 ? '' : noun === 'batch' ? 'es' : 's'); }
+const labelCache = new Map();
+function eventLine(event, x, y, max) {
+  const key = [event,x,y,max].join('|');
+  if (labelCache.has(key)) return labelCache.get(key);
+  if (labelCache.size >= 4) labelCache.clear();
+  measure.font = 'bold 18px Arial, sans-serif';
+  const width = s => measure.measureText(s).width;
+  let lines = [event], size = Math.min(18, 18 * max / Math.max(width(event),1));
+  if (size < 12) {
+    const chars = typeof Intl.Segmenter === 'function' ?
+      Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(event), part=>part.segment) : Array.from(event);
+    let best = Infinity;
+    for (let i=1;i<chars.length;i++) {
+      const a = chars.slice(0,i).join('').trim(), b = chars.slice(i).join('').trim();
+      const widest = Math.max(width(a),width(b),1);
+      const score = widest * (/\s/.test(chars[i] + chars[i-1])?0.80:1);
+      if (score < best && a && b) {
+        best = score; lines = [a,b]; size = Math.min(14,18*max/widest);
+      }
+    }
+  }
+  const html = lines.map((line,i)=>'<text dir="auto" style="unicode-bidi:plaintext" class="event-name" x="' + x + '" y="' + (lines.length===1?y:y-11+16*i) + '" font-size="' + size.toFixed(1) + '" font-weight="700">' + escapeText(line) + '</text>').join('');
+  labelCache.set(key,html);
+  return html;
+}
+function ticket(n, run, settings, w, h) {
+  if (n === null) return '<g fill="#707780" font-weight="600" font-size="15"><path d="M18 18L' + (w-18) + ' ' + (h-18) + 'M18 ' + (h-18) + 'L' + (w-18) + ' 18" stroke="#c3cad2" fill="none"/><rect x="' + (w/2-49) + '" y="' + (h/2-16) + '" width="98" height="32" fill="white"/><text x="' + (w/2) + '" y="' + (h/2+5) + '">DISCARD</text></g>';
+  const num = pad(n,run), cut = Math.round(w*.565), right = w-cut;
+  const [word,icon] = marks[(n-1) % marks.length];
+  const tag = kinds[settings.use][0];
+  function half(x, width, side, label) {
+    const center = x + width/2;
+    const numSize = Math.min(side === 0 ? 87 : 66, (width-24)/(num.length*.58));
+    return `<g transform="translate(${center} 0)">
+      <rect x="${-width/2+12}" y="12" width="${width-24}" height="${h-24}" rx="9" stroke="currentColor" stroke-width="1.5" fill="none"/>
+      <text y="42" font-size="15" font-weight="700" letter-spacing="3">${label}</text>
+      <path stroke="currentColor" stroke-width="1.3" fill="none" d="M${-width/2+24} 55H${width/2-24}"/>
+      ${eventLine(settings.event,0,81,width-42)}
+      <text y="${(h+20)/2 + numSize*.35}" class="serial" font-size="${numSize}" style="font-variant-numeric:tabular-nums" letter-spacing="-1.5" font-weight="700">${num}</text>
+      <g transform="translate(0 ${h-41})"><g transform="translate(-33 0)">${icon}</g>
+      <text x="13" y="6" font-weight="700" font-size="15" letter-spacing="1">${word}</text></g>
+    </g>`;
+  }
+  return `<g data-pair="${num}" fill="currentColor">${half(0,cut,0,tag + ' TAG')}${half(cut,right,1,'CLAIM')}
+    <path stroke="#515969" stroke-width="1.4" stroke-dasharray="3 5" fill="none" d="M${cut} 0V${h}"/>
+    <path d="m${cut-5} 1h10l-5 8zM${cut-5} ${h-1}h10l-5 -8z" fill="#515969"/>
+  </g>`;
+}
+function sheetArt(sheet, run, settings) {
+  const {name,w,h} = sizes[settings.paper], {page,batch,depth,slots} = sheet;
+  const x0 = 48, y0 = 68, tw = (w - 2*x0)/2, th = (h - 2*y0)/4;
+  const title = 'Sheet ' + page + ' of ' + run.sheets.length + ' · Batch ' + batch.id + ' · ' + name;
+  let art = `<svg class="sheet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${title}, pairs ${slots.filter(Boolean).map(n=>pad(n,run)).join(', ')}" viewBox="0 0 ${w} ${h}" font-family="Arial, sans-serif" text-anchor="middle" color="${settings.ink}">
+    <g fill="#242b38" font-weight="600" font-size="14">
+      <text x="${x0}" y="48" text-anchor="start">STACKPAIR   /   ${name}   /   ${kinds[settings.use][1]}</text>
+      <text x="${w-x0}" y="48" text-anchor="end">Sheet ${page} of ${run.sheets.length}   ·   Batch ${batch.id}   ·   ${depth===0?'Top sheet':'Layer '+(depth+1)} of ${batch.height}</text>
+    </g>
+    <g fill="#394350" font-size="13">
+      <text x="${x0}" y="${h-40}" text-anchor="start">Cut the grid. Gather left to right, top to bottom. Split pairs at handoff.</text>
+      <text x="${w-x0}" y="${h-40}" text-anchor="end">Batch ${batch.id}   /   ${range(batch.first,batch.last,run)}</text>
+    </g>`;
+  slots.forEach((n,i)=>{
+    const x = x0 + (i%2)*tw, y = y0 + Math.floor(i/2)*th;
+    art += `<g transform="translate(${x} ${y})">${ticket(n,run,settings,tw,th)}</g>`;
+  });
+  art += '<g stroke="#323845" stroke-width="1.2" fill="none">';
+  for (let i=0;i<=4;i++) art += `<path d="M${x0-12} ${y0+i*th}H${w-x0+12}"/>`;
+  for (let i=0;i<=2;i++) art += `<path d="M${x0+i*tw} ${y0-10}V${h-y0+10}"/>`;
+  return art + '</g></svg>';
+}
+function pileMap(batch,run) {
+  const tiles = batch.piles.map((pair,i)=>`<div class="pile${pair?'':' empty'}">Pile ${i+1}${i===0?' · top':''}<b>${pair?range(...pair,run):'Discard'}</b></div>`).join('');
+  const pages = batch.height === 1 ? 'Use sheet ' + batch.page + '.' : 'Stack sheets ' + batch.page + '–' + (batch.page+batch.height-1) + ' face up, with sheet ' + batch.page + ' on top.';
+  const blanks = batch.height*8 - (batch.last-batch.first+1);
+  return `<div class="map"><div class="badge">BATCH ${batch.id} OF ${run.batches.length}</div>
+    <h2>Gather in this order</h2>
+    <p>${pages} Cut the outer grid. Keep the dotted seams intact.</p>
+    <div class="pile-grid">${tiles}</div>
+    <p>${blanks?'Remove '+plural(blanks,'blank')+'. ':''}Put each pile under the previous one, keeping the cards face up.</p>
+    <strong>${range(batch.first,batch.last,run)} · ${plural(batch.last-batch.first+1,'pair')}</strong></div>`;
+}
+
+const byId = id => document.getElementById(id);
+const editor = byId('editor');
+const getChoice = name => editor.elements.namedItem(name).value;
+let activePage = 0, mode = 'sheets', run, settings, selectedOnly = false;
+function readForm() {
+  for (const id of ['event','first','count']) byId(id).removeAttribute('aria-invalid');
+  const first = byId('first').valueAsNumber;
+  const count = byId('count').valueAsNumber;
+  const event = byId('event').value.normalize().trim();
+  settings = {event, ink:getChoice('ink'), use:getChoice('use'), paper:getChoice('paper')};
+  if (!event || !event.replace(/[\p{Cc}\p{Cf}\p{Z}]/gu,'') || event.length > 24 || /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(event))
+    return ['event','Enter an event name in 1–24 visible characters.'];
+  if (!Number.isInteger(count) || count < 1 || count > 1000)
+    return ['count','Choose a whole number of pairs from 1 to 1,000.'];
+  if (!Number.isInteger(first) || first < 1 || first > 9999)
+    return ['first','Choose a whole starting number from 1 to 9,999.'];
+  if (first + count > 10000)
+    return ['first','The last ticket must be 9,999 or lower. Reduce the start or count.'];
+  run = makePlan(first, count, Number(byId('limit').value));
+}
+function refresh() {
+  run = null;
+  byId('printout').replaceChildren();
+  const error = readForm();
+  byId('print').disabled = byId('one').disabled = byId('see').disabled = !!error;
+  byId('summary').classList.toggle('error',!!error);
+  byId('one').hidden = !run || mode === 'piles';
+  if (error) {
+    byId(error[0]).setAttribute('aria-invalid','true');
+    byId('summary').textContent = error[1];
+    byId('prev').disabled = byId('next').disabled = true;
+    byId('page').textContent = '—';
+    byId('preview').innerHTML = '<div class="problem">Check your settings to continue.</div>';
+    byId('detail').textContent = error[1];
+    byId('size').textContent = '';
+    return;
+  }
+  const paper = sizes[settings.paper];
+  byId('size').textContent = '@page { size: ' + settings.paper + ' portrait; margin: 0 } @media print { .print-page {width:' + paper.width + ';height:' + paper.height + '} }';
+  byId('summary').innerHTML = '<strong>' + range(run.start,run.start + run.count - 1, run) +
+    '</strong><span>' + plural(run.sheets.length,'sheet') + ' · ' + plural(run.batches.length,'batch') + '</span>';
+  activePage = Math.min(activePage, run.sheets.length-1);
+  draw();
+}
+function draw() {
+  const piles = mode === 'piles';
+  byId('sheets').setAttribute('aria-pressed',String(!piles));
+  byId('piles').setAttribute('aria-pressed',String(piles));
+  if (!run) return;
+  const sheet = run.sheets[activePage], batch = sheet.batch;
+  const index = piles ? batch.id : sheet.page;
+  const total = piles ? run.batches.length : run.sheets.length;
+  byId('page').textContent = index + ' / ' + total;
+  byId('page').setAttribute('aria-label', (piles?'Batch ':'Sheet ') + index + ' of ' + total);
+  byId('prev').disabled = index <= 1;
+  byId('next').disabled = index >= total;
+  byId('one').hidden = piles;
+  byId('preview').innerHTML = piles ? pileMap(batch,run) : sheetArt(sheet,run,settings);
+  const blanks = sheet.slots.filter(n=>!n).length;
+  byId('detail').textContent = piles ?
+    'Batch ' + batch.id + ' · ' + plural(batch.height,'sheet') + ' · ' + range(batch.first,batch.last,run) :
+    sizes[settings.paper].name + ' · Batch ' + batch.id + ' · ' + plural(8-blanks,'pair') +
+    (blanks?' · '+plural(blanks,'blank'):'');
+}
+function move(direction) {
+  if (!run) return;
+  const page = mode === 'piles' ? run.batches[run.sheets[activePage].batch.id-1+direction]?.page - 1 : activePage+direction;
+  if (run.sheets[page]) { activePage = page; draw(); }
+}
+function preparePrint() {
+  if (!run) {
+    byId('printout').textContent = byId('summary').textContent;
+    return;
+  }
+  const list = selectedOnly ? [run.sheets[activePage]] : run.sheets;
+  byId('printout').innerHTML = list.map(sheet => '<div class="print-page">' + sheetArt(sheet,run,settings) + '</div>').join('');
+}
+function printRun(one) {
+  if (!run) return;
+  selectedOnly = one;
+  preparePrint();
+  try { window.print(); } finally { selectedOnly = false; }
+}
+byId('one').onclick = () => printRun(true);
+editor.onsubmit = e => { e.preventDefault(); printRun(false); };
+window.addEventListener('beforeprint', () => {
+  if (!byId('printout').childElementCount) preparePrint();
+});
+window.addEventListener('afterprint', () => { byId('printout').replaceChildren(); selectedOnly = false; });
+byId('prev').onclick = () => move(-1);
+byId('next').onclick = () => move(1);
+for (const id of ['sheets','piles']) byId(id).onclick = () => {mode = id; draw();};
+byId('help').onclick = byId('why').onclick = () => byId('instructions').showModal();
+byId('close').onclick = () => byId('instructions').close();
+byId('see').onclick = () => {
+  byId('instructions').close();
+  byId('piles').click();
+  byId('piles').focus();
+  byId('piles').scrollIntoView({block:'nearest'});
+};
+editor.oninput = e => {
+  if (['limit','count','first'].includes(e.target.id)) activePage = 0;
+  refresh();
+};
+byId('restore').onclick = () => {
+  editor.reset();
+  mode = 'sheets';
+  activePage = 0;
+  refresh();
+};
+refresh();
+
+</script>
+</body>
+</html>
